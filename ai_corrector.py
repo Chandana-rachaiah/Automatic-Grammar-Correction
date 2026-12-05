@@ -1,7 +1,6 @@
 
 import os
 import re
-import ollama
 
 MODEL_NAME = "qwen2.5:3b"
 GEMINI_MODEL = "gemini-3.8-flash"
@@ -312,6 +311,9 @@ def correct_sentence(text):
 
         # LOCAL MODE: Use Ollama and Qwen when no Gemini key exists.
         else:
+
+            # Import Ollama only when running locally.
+            import ollama
 
             response = ollama.chat(
                 model=MODEL_NAME,
