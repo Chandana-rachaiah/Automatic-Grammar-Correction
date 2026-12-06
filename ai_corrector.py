@@ -1,6 +1,7 @@
 
 import os
 import re
+import time
 
 MODEL_NAME = "qwen2.5:3b"
 GEMINI_MODEL = "gemini-3.8-flash"
@@ -292,15 +293,36 @@ def correct_sentence(text):
 
             client = genai.Client(api_key=api_key)
 
-            response = client.models.generate_content(
-                model=GEMINI_MODEL,
-                contents=text.strip(),
-                config=types.GenerateContentConfig(
-                    system_instruction=SYSTEM_PROMPT,
-                    temperature=0,
-                    max_output_tokens=128
-                )
-            )
+            # Retry temporary Gemini overload errors.
+            # Wait 2, 4, then 8 seconds between attempts.
+            response = None
+
+            for attempt in range(4):
+                try:
+                    response = client.models.generate_content(
+                        model=GEMINI_MODEL,
+                        contents=text.strip(),
+                        config=types.GenerateContentConfig(
+                            system_instruction=SYSTEM_PROMPT,
+                            temperature=0,
+                            max_output_tokens=128
+                        )
+                    )
+                    break
+
+                except Exception as error:
+
+                    error_message = str(error).upper()
+
+                    is_temporary_overload = (
+                        "503" in error_message
+                        or "UNAVAILABLE" in error_message
+                    )
+
+                    if not is_temporary_overload or attempt == 3:
+                        raise
+
+                    time.sleep(2 ** (attempt + 1))
 
             corrected_text = response.text
 
