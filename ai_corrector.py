@@ -4,7 +4,10 @@ import re
 import time
 
 MODEL_NAME = "qwen2.5:3b"
-GEMINI_MODEL = "gemini-3.8-flash"
+
+# Fast primary model and backup model
+GEMINI_MODEL = "gemini-3.5-flash-lite"
+GEMINI_BACKUP_MODEL = "gemini-3.8-flash"
 
 
 def get_gemini_api_key():
@@ -29,63 +32,53 @@ Correct the user's English sentence.
 
 IMPORTANT RULES:
 
-1. Correct grammatical errors.
-2. Correct spelling mistakes.
-3. Correct capitalization and punctuation.
-4. Correct subject-verb agreement.
-5. Correct tense and sentence structure.
-6. Correct articles and prepositions.
-7. Correct pronouns.
-8. Maintain the original meaning.
-9. NEVER remove meaningful words from the original sentence.
-10. NEVER shorten the sentence or summarize it.
-11. Preserve all names, places and important information.
-12. Do not add unnecessary words.
-13. Do not add unnecessary articles such as "the".
-14. Do not add unnecessary exclamation marks.
-15. Use a full stop for ordinary statements.
-16. Use an exclamation mark for genuine expressions of strong emotion, admiration, surprise, excitement or emphasis.
-17. Recognize exclamatory expressions beginning with "What" and "How".
-18. Do not use an exclamation mark for ordinary questions or statements.
+1. Correct grammatical errors, spelling, capitalization and punctuation.
+2. Correct subject-verb agreement, tense, sentence structure, articles,
+   prepositions and pronouns.
+3. Maintain the original meaning.
+4. Never remove meaningful words or shorten the sentence.
+5. Preserve names, places and important information.
+6. Do not add unnecessary words or articles.
+7. Use a full stop for ordinary statements.
+8. Use an exclamation mark for genuine strong emotion, admiration,
+   surprise, excitement or emphasis.
+9. Recognize exclamatory expressions beginning with What and How.
+10. Do not use an exclamation mark for ordinary questions or statements.
 
 SUBJECT-VERB AGREEMENT:
 
-19. Use "I don't", never "I doesn't".
-20. Use "I have", never "I has".
-21. Use "I am", never "I is".
-22. Check the subject carefully before selecting the verb.
-23. Correct agreement errors even when the sentence contains contractions.
+11. Use "I don't", never "I doesn't".
+12. Use "I have", never "I has".
+13. Use "I am", never "I is".
+14. Check the subject carefully before selecting the verb.
+15. Correct agreement errors involving contractions.
 
 ARTICLE CORRECTION:
 
-24. Always select "a" or "an" based on pronunciation, not spelling.
-25. Use "a" before consonant sounds.
-26. Use "an" before vowel sounds.
-27. Words beginning with a vowel letter do not always take "an".
-28. University, uniform, European and useful begin with a "you" sound. Use "a".
-29. Hour, honest and honour begin with a vowel sound. Use "an".
-30. Carefully check every article in the sentence.
-31. Do not insert "the" before a proper name unnecessarily.
-32. Preserve the original article usage when it is already grammatically correct.
+16. Select "a" or "an" based on pronunciation, not spelling.
+17. Use "a" before consonant sounds and "an" before vowel sounds.
+18. University, uniform, European and useful begin with a "you" sound.
+    Use "a".
+19. Hour, honest and honour begin with a vowel sound. Use "an".
+20. Do not insert "the" before a proper name unnecessarily.
+21. Preserve article usage when it is already correct.
 
-CONTRACTION AND WORDING PRESERVATION:
+CONTRACTIONS AND WORDING:
 
-33. Preserve contractions when appropriate.
-34. Correct missing apostrophes in contractions.
-35. Do not unnecessarily expand contractions into separate words.
-36. Preserve "it's" when it means "it is" or "it has".
-37. Distinguish "it's" from the possessive word "its".
-38. Preserve "don't", "doesn't", "isn't", "can't", "won't", "I'm", "you're" and other valid contractions.
-39. Do not unnecessarily convert "did not" into "didn't".
-40. Prefer preserving the original wording when two grammatical corrections are possible.
-41. Correct grammar without unnecessarily rewriting the sentence.
+22. Preserve contractions when appropriate.
+23. Correct missing apostrophes.
+24. Preserve "it's" when it means "it is" or "it has".
+25. Distinguish "it's" from possessive "its".
+26. Preserve don't, doesn't, isn't, can't, won't, I'm and you're.
+27. Do not unnecessarily expand contractions.
+28. Do not unnecessarily convert "did not" into "didn't".
+29. Prefer preserving the original wording when possible.
 
-SINCE AND FOR CORRECTION:
+SINCE AND FOR:
 
-42. Use "since" for a specific starting point in time.
-43. Use "for" for a duration or period of time.
-44. Correct incorrect uses of "since" and "for".
-45. Pay special attention to present perfect and present perfect continuous sentences.
+30. Use "since" for a specific starting point in time.
+31. Use "for" for a duration.
+32. Pay attention to present perfect and present perfect continuous.
 
 Examples:
 
@@ -98,22 +91,17 @@ Output: I have been waiting for two hours.
 Input: She has lived here since 2020.
 Output: She has lived here since 2020.
 
-Input: I have known him for five years.
-Output: I have known him for five years.
+PRONOUNS:
 
-PRONOUN CORRECTION:
+33. Use subject pronouns (I, he, she, they) as subjects.
+34. Use object pronouns (me, him, her, them) as objects.
+35. Use "John and me", not "John and I", in compound objects.
 
-46. Use subject pronouns (I, he, she, they) as subjects.
-47. Use object pronouns (me, him, her, them) after prepositions such as to, for, with and after verbs when they are objects.
-48. In compound objects, use "John and me", not "John and I".
-49. Check the grammatical role of each pronoun before choosing it.
+SPELLING AND PUNCTUATION:
 
-PUNCTUATION AND SPELLING:
-
-50. Correct missing apostrophes.
-51. Correct spelling errors while preserving the intended words.
-52. Separate words that have accidentally been joined together.
-53. Detect exclamatory expressions and use appropriate punctuation.
+36. Correct missing apostrophes and spelling errors.
+37. Separate words that have accidentally been joined together.
+38. Detect exclamatory expressions and use appropriate punctuation.
 
 EXAMPLES:
 
@@ -261,8 +249,7 @@ def format_corrected_sentence(sentence, original_text=""):
             )
             break
 
-    # Detect exclamatory expressions beginning with
-    # "What a" or "What an".
+    # Handle exclamatory expressions beginning with What a / What an.
     if re.match(
         r"^\s*what\s+(?:a|an)\b",
         original_text.strip(),
@@ -270,11 +257,87 @@ def format_corrected_sentence(sentence, original_text=""):
     ):
         sentence = sentence.rstrip(".!?") + "!"
 
-    # Add punctuation if the AI did not provide it.
     elif sentence[-1] not in ".!?":
         sentence += "."
 
     return sentence
+
+
+def is_temporary_error(error):
+    """Identify temporary service overload and rate-limit errors."""
+
+    message = str(error).upper()
+
+    return any(code in message for code in [
+        "503",
+        "UNAVAILABLE",
+        "429",
+        "RESOURCE_EXHAUSTED",
+        "500",
+        "INTERNAL"
+    ])
+
+
+def generate_with_gemini(client, model, text):
+    """Send a grammar correction request to Gemini."""
+
+    from google.genai import types
+
+    response = client.models.generate_content(
+        model=model,
+        contents=text,
+        config=types.GenerateContentConfig(
+            system_instruction=SYSTEM_PROMPT,
+            max_output_tokens=128
+        )
+    )
+
+    if not response.text:
+        raise ValueError("Gemini returned an empty response.")
+
+    return response.text.strip()
+
+
+def correct_with_gemini(text, api_key):
+    """Try the fast model first and the backup model if necessary."""
+
+    from google import genai
+
+    client = genai.Client(api_key=api_key)
+
+    # First try the faster Flash-Lite model.
+    try:
+        return generate_with_gemini(
+            client,
+            GEMINI_MODEL,
+            text
+        )
+
+    except Exception as primary_error:
+
+        # Do not retry permanent errors.
+        if not is_temporary_error(primary_error):
+            raise
+
+        # Short delay before trying the backup model.
+        time.sleep(1)
+
+        try:
+            return generate_with_gemini(
+                client,
+                GEMINI_BACKUP_MODEL,
+                text
+            )
+
+        except Exception as backup_error:
+
+            if is_temporary_error(backup_error):
+                raise RuntimeError(
+                    "Both Gemini models are temporarily unavailable. "
+                    "Please try again shortly."
+                ) from backup_error
+
+            raise
 
 
 def correct_sentence(text):
@@ -285,56 +348,17 @@ def correct_sentence(text):
     try:
         api_key = get_gemini_api_key()
 
-        # ONLINE MODE: Use Gemini when an API key is available.
+        # ONLINE MODE: Gemini with automatic backup.
         if api_key:
 
-            from google import genai
-            from google.genai import types
+            corrected_text = correct_with_gemini(
+                text.strip(),
+                api_key
+            )
 
-            client = genai.Client(api_key=api_key)
-
-            # Retry temporary Gemini overload errors.
-            # Wait 2, 4, then 8 seconds between attempts.
-            response = None
-
-            for attempt in range(4):
-                try:
-                    response = client.models.generate_content(
-                        model=GEMINI_MODEL,
-                        contents=text.strip(),
-                        config=types.GenerateContentConfig(
-                            system_instruction=SYSTEM_PROMPT,
-                            temperature=0,
-                            max_output_tokens=128
-                        )
-                    )
-                    break
-
-                except Exception as error:
-
-                    error_message = str(error).upper()
-
-                    is_temporary_overload = (
-                        "503" in error_message
-                        or "UNAVAILABLE" in error_message
-                    )
-
-                    if not is_temporary_overload or attempt == 3:
-                        raise
-
-                    time.sleep(2 ** (attempt + 1))
-
-            corrected_text = response.text
-
-            if not corrected_text:
-                return "Error: Gemini returned an empty response."
-
-            corrected_text = corrected_text.strip()
-
-        # LOCAL MODE: Use Ollama and Qwen when no Gemini key exists.
+        # LOCAL MODE: Ollama and Qwen.
         else:
 
-            # Import Ollama only when running locally.
             import ollama
 
             response = ollama.chat(
@@ -363,6 +387,9 @@ def correct_sentence(text):
         )
 
     except Exception as error:
+
+        print("Grammar correction error:", error)
+
         return f"Error: {error}"
 
 
